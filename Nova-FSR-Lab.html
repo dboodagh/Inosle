@@ -1,45 +1,139 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#123e39"><meta name="description" content="NOVA FSR Sensor Lab: live ADC and force measurements, individual sample calibration and CSV acquisition with a Seeed XIAO nRF52840."><title>NOVA · FSR Sensor Lab</title><style>:root{--ink:#193b31;--muted:#6a7e73;--line:#dce5dc;--paper:#f3f6ef;--white:#fff;--accent:#16745d;--plot:#277790;--force:#15715c;--radius:17px}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,input,select{font:inherit}button,a{touch-action:manipulation}button{border:1px solid transparent;border-radius:9px;background:var(--accent);color:#fff;padding:10px 15px;font-size:12px;font-weight:650;cursor:pointer;transition:background .15s}button:hover{background:#105a48}button.secondary{background:#fff;border-color:var(--line);color:var(--ink)}button.secondary:hover{background:#eff5ef}button:disabled{opacity:.4;cursor:not-allowed}button.text-button{border:0;background:transparent;color:var(--muted);padding:5px 0;font-size:11px}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #8ccdb4;outline-offset:3px}a{color:var(--accent)}header{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:19px 4%;background:#fff;border-bottom:1px solid var(--line)}.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink);letter-spacing:2px;font-weight:750}.brand-mark{width:43px;height:43px;background:#163f35;color:#fff;border-radius:12px;text-align:center;font:italic 34px Georgia;line-height:39px}.brand b{font-weight:400;color:var(--muted);font-size:12px}.brand small{display:block;font-size:10px;letter-spacing:.3px;font-weight:400;color:var(--muted);margin-top:2px}.header-right{display:flex;align-items:center;gap:20px}.build{font-size:9px;letter-spacing:1px;color:var(--muted)}.pill{display:inline-block;padding:5px 10px;background:#eaf3e9;color:var(--accent);font-size:10px;border-radius:20px;white-space:nowrap}main{max-width:1470px;margin:auto;padding:30px 4% 25px}.intro{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-bottom:23px}.eyebrow{font-size:9px;letter-spacing:1.7px;font-weight:750;color:var(--accent);margin:0 0 7px}h1{font-size:36px;line-height:1.14;letter-spacing:-1.2px;margin:0 0 8px}h2{font-size:18px;line-height:1.3;letter-spacing:-.35px;margin:0 0 9px}p{margin:8px 0}.intro>div>p:last-child{color:var(--muted);margin:0}.card{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);padding:22px;min-width:0}.connection{margin-bottom:20px;padding:15px 20px}.connection-buttons{display:flex;gap:8px;flex-wrap:wrap}#status{font-size:12px;margin:12px 0 2px;overflow-wrap:anywhere}.connection-bottom{display:flex;justify-content:space-between;align-items:start;gap:20px;color:var(--muted);font-size:10px}.connection-bottom span{max-width:86%}.metrics{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);background:#fff;border-radius:var(--radius);margin-bottom:22px;overflow:hidden}.metrics>div{padding:18px 22px;border-right:1px solid var(--line);min-width:0}.metrics>div:last-child{border:0}.metrics small{display:block;font-size:9px;letter-spacing:1.3px;color:var(--muted)}.metrics strong{display:block;font-size:31px;font-weight:600;letter-spacing:-.7px;margin-top:5px;line-height:1.4;font-variant-numeric:tabular-nums}.metrics em{font-size:13px;font-style:normal;font-weight:400;letter-spacing:0;color:var(--muted)}.metrics>div>span{display:block;font-size:10px;color:var(--muted);min-height:15px;overflow-wrap:anywhere}.workbench{display:grid;grid-template-columns:minmax(0,1fr)340px;gap:22px;align-items:start}.plot-card{grid-column:1;grid-row:1 / span 2}.sensor-card{grid-column:2;grid-row:1;position:relative;min-height:202px;padding-bottom:49px}.calibration-card{grid-column:2;grid-row:2 / span 2}.record-card{grid-column:1;grid-row:3}.wiring-card{grid-column:1;grid-row:4}.section-heading{display:flex;justify-content:space-between;align-items:start;gap:15px}.plot-controls{display:flex;gap:10px}.plot-controls label{margin:0;min-width:100px}.chart-panel{margin-top:17px;border-top:1px solid #eaf0e7;padding-top:13px}.chart-label{display:flex;justify-content:space-between;gap:14px;font-size:11px;margin:0 0 8px}.chart-label>span{font-weight:650}.chart-label small{font-size:9px;color:var(--muted)}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px}.adc-dot{background:var(--plot)}.force-dot{background:var(--force)}canvas{display:block;width:100%;height:235px}.cal-chart{height:135px;border-top:1px solid var(--line);margin:12px 0}.muted{color:var(--muted)}.small{font-size:11px}.sensor-copy{max-width:48%;position:relative;z-index:1}.sensor-card h2{font-size:16px;overflow-wrap:anywhere}.sensor-copy p{margin:7px 0}.sensor-card>svg{position:absolute;right:14px;top:12px;height:155px;width:145px}#sensor-fill{transition:fill .12s linear}.legend{position:absolute;bottom:28px;left:22px;right:22px;display:flex;align-items:center;gap:10px;font-size:9px;color:var(--muted)}.gradient{height:6px;flex:1;border-radius:8px;background:linear-gradient(90deg,hsl(120,75%,43%),hsl(60,85%,49%),hsl(0,80%,50%))}.sensor-caption{position:absolute;bottom:7px;left:22px;margin:0;font-size:9px}label{display:block;color:var(--muted);font-size:10px;font-weight:600;margin:10px 0}input,select{display:block;width:100%;background:#fcfdfb;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px 10px;margin-top:5px;font-size:12px;min-width:0}label>span{display:block;font-size:9px;font-weight:400;margin-top:3px}.full{width:100%;margin-top:7px}.load-controls{display:grid;grid-template-columns:minmax(0,1fr)75px;gap:9px}.divider-settings{display:grid;grid-template-columns:1.15fr 1fr;gap:10px;border-top:1px solid var(--line);margin-top:12px;padding-top:4px}.points{max-height:180px;overflow:auto;font-size:11px;font-variant-numeric:tabular-nums}.point{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:7px 0}.point>span small{display:block;font-size:9px;color:var(--muted)}.point button{padding:4px 7px;font-size:10px;background:#f4f6f1;color:var(--muted)}.button-row{display:flex;gap:9px}.button-row>*{flex:1;min-width:0}.recording{background:#a83e34!important}.wiring-image{display:block;width:100%;max-width:440px;height:auto;margin:3px auto}.wiring-card>.full{max-width:310px}.calibration-card>.section-heading h2{font-size:17px}footer{text-align:center;color:var(--muted);font-size:10px;margin-top:28px;line-height:1.9}[hidden]{display:none!important}
-@media(min-width:1200px){.plot-card canvas{height:260px}.plot-card{min-height:700px}}
-@media(max-width:1000px){.workbench{grid-template-columns:minmax(0,1fr)310px;gap:17px}.card{padding:18px}.plot-controls{flex-wrap:wrap;gap:6px}.plot-controls label{min-width:87px}.metrics>div{padding:15px}.chart-label small{max-width:50%;text-align:right}.build{display:none}.plot-card>.section-heading{flex-wrap:wrap}}
-@media(max-width:720px){header{padding:15px 18px}.brand b{font-size:10px}.brand small{font-size:9px}.header-right{gap:5px}.pill{font-size:9px}main{padding:23px 15px}.intro{gap:12px}h1{font-size:29px}.intro>div>p:last-child{font-size:12px}.intro button{max-width:103px;padding:9px 12px}.connection{padding:14px}.connection-buttons button{font-size:11px;padding:10px}.connection-bottom{display:block}.connection-bottom span{display:block;max-width:100%;margin:7px 0}.metrics{grid-template-columns:1fr 1fr;margin-bottom:17px}.metrics>div{border-bottom:1px solid var(--line);padding:13px 16px}.metrics strong{font-size:29px}.metrics>div:nth-child(2){border-right:0}.metrics>div:nth-child(n+3){border-bottom:0}.workbench{display:flex;flex-direction:column;gap:16px}.workbench>.card{width:100%}.sensor-card{order:0;min-height:185px}.plot-card{order:1}.calibration-card{order:2}.record-card{order:3}.wiring-card{order:4}.sensor-card>svg{height:145px;top:4px;right:24px}.sensor-copy{max-width:55%}.plot-card>.section-heading{display:block}.plot-controls{margin:12px 0 3px}.plot-controls label{flex:1}.chart-label{font-size:10px}canvas{height:210px}.cal-chart{height:145px}.section-heading h2{font-size:17px}.points{max-height:220px}}
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#123e39"><meta name="description" content="NOVA FSR Sensor Lab: live ADC and force measurements, individual sample calibration and CSV acquisition with a Seeed XIAO nRF52840."><title>NOVA · FSR Sensor Lab</title><style>:root{--ink:#193b31;--secondary:#4b6157;--muted:#66796f;--line:rgba(25,59,49,.1);--line-soft:rgba(25,59,49,.06);--paper:#f3f6ef;--white:#fff;--raised:#f6f8f4;--accent:#16745d;--accent-hover:#105a48;--plot:#277790;--force:#15715c;--radius:16px;--mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;--ease:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input,select{font:inherit}
+button,a{touch-action:manipulation}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;border:1px solid transparent;border-radius:8px;background:var(--accent);color:#fff;padding:8px 16px;font-size:13px;font-weight:500;cursor:pointer;transition:background-color .15s var(--ease),border-color .15s var(--ease),color .15s var(--ease),transform .12s var(--ease)}
+button:hover{background:var(--accent-hover)}
+button:active:not(:disabled){transform:scale(.98)}
+button.secondary{background:var(--white);border-color:var(--line);color:var(--ink)}
+button.secondary:hover{background:var(--raised)}
+button:disabled,button:disabled:hover{background:var(--raised);border-color:var(--line-soft);color:var(--muted);cursor:not-allowed}
+button.text-button{min-height:32px;border:0;background:transparent;color:var(--secondary);padding:4px 0;font-size:13px}
+button.text-button:hover{color:var(--ink);background:transparent}
+button.text-button:disabled{background:transparent;color:var(--muted);opacity:.6}
+button svg{width:16px;height:16px;flex:none}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+a{color:var(--accent)}
+header{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:16px 32px;background:var(--white);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink);font-size:16px;font-weight:600;letter-spacing:.04em;line-height:1.2}
+.brand-mark{width:40px;height:40px;background:#163f35;color:#fff;border-radius:10px;text-align:center;font:italic 32px/36px Georgia,serif;letter-spacing:0}
+.brand b{font-weight:400;color:var(--muted);letter-spacing:0}
+.brand small{display:block;font-size:12px;letter-spacing:0;font-weight:400;color:var(--muted);margin-top:4px}
+.header-right{display:flex;align-items:center;gap:16px}
+.build{font:12px var(--mono);color:var(--muted)}
+.pill{display:inline-block;padding:4px 8px;background:#eaf3e9;color:var(--accent);font:12px/16px var(--mono);border-radius:6px;white-space:nowrap}
+main{max-width:1472px;margin:auto;padding:32px 32px 24px}
+.intro{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-bottom:24px}
+.eyebrow{font-size:12px;line-height:16px;font-weight:500;color:var(--accent);margin:0 0 8px}
+.eyebrow b{font:400 12px var(--mono);color:var(--muted);margin-right:4px}
+h1{font-size:36px;line-height:1.15;font-weight:500;letter-spacing:-.01em;margin:0 0 8px}
+h2{font-size:18px;line-height:1.3;font-weight:500;margin:0 0 8px}
+p{margin:8px 0}
+.intro>div>p:last-child{color:var(--secondary);font-size:16px;max-width:40rem;margin:0}
+.card{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);padding:24px;min-width:0}
+.connection{margin-bottom:20px;padding:20px 24px}
+.connection-buttons{display:flex;gap:8px;flex-wrap:wrap}
+#status{font-size:14px;margin:12px 0 4px;overflow-wrap:anywhere}
+.connection-bottom{display:flex;justify-content:space-between;align-items:center;gap:20px;color:var(--muted);font-size:12px}
+.connection-bottom span{max-width:86%}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);background:var(--white);border-radius:var(--radius);margin-bottom:24px;overflow:hidden}
+.metrics>div{padding:20px 24px;border-right:1px solid var(--line);min-width:0}
+.metrics>div:last-child{border:0}
+.metrics small{display:block;font-size:13px;color:var(--secondary)}
+.metrics strong{display:block;font:500 32px/1.25 var(--mono);margin-top:8px;font-variant-numeric:tabular-nums}
+.metrics em{font:400 14px var(--mono);font-style:normal;color:var(--muted)}
+.metrics>div>span{display:block;font-size:12px;color:var(--muted);min-height:16px;margin-top:4px;overflow-wrap:anywhere}
+.workbench{display:grid;grid-template-columns:minmax(0,1fr) 344px;gap:24px;align-items:start}
+.plot-card{grid-column:1;grid-row:1 / span 2}
+.sensor-card{grid-column:2;grid-row:1}
+.calibration-card{grid-column:2;grid-row:2 / span 2}
+.record-card{grid-column:1;grid-row:3}
+.wiring-card{grid-column:1;grid-row:4}
+.section-heading{display:flex;justify-content:space-between;align-items:start;gap:16px}
+.plot-controls{display:flex;gap:12px}
+.plot-controls label{margin:0;min-width:120px}
+.chart-panel{margin-top:16px;border-top:1px solid var(--line-soft);padding-top:12px}
+.chart-label{display:flex;justify-content:space-between;align-items:center;gap:16px;font-size:13px;margin:0 0 8px}
+.chart-label>span{font-weight:500}
+.chart-label small{font-size:12px;color:var(--muted)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px}
+.adc-dot{background:var(--plot)}
+.force-dot{background:var(--force)}
+canvas{display:block;width:100%;height:240px}
+.cal-chart{height:136px;border-top:1px solid var(--line);margin:12px 0}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.sensor-card{display:grid;grid-template-columns:minmax(0,1fr) 128px;column-gap:16px;align-items:center;padding:20px 24px}
+.sensor-copy{min-width:0}
+.sensor-card h2{font-size:18px;overflow-wrap:anywhere}
+.sensor-copy p{margin:4px 0 0}
+.sensor-card>svg{width:128px;height:138px}
+#sensor-fill{transition:fill .12s linear}
+#sensor-value{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-weight:500}
+.legend{grid-column:1 / -1;display:flex;align-items:center;gap:8px;margin-top:12px;font:12px var(--mono);color:var(--muted)}
+.gradient{height:4px;flex:1;border-radius:2px;background:linear-gradient(90deg,hsl(120,55%,42%),hsl(60,70%,46%),hsl(0,62%,48%))}
+.sensor-caption{grid-column:1 / -1;margin:4px 0 0;font-size:12px}
+label{display:block;color:var(--secondary);font-size:13px;font-weight:500;margin:12px 0}
+input,select{display:block;width:100%;min-height:40px;background:var(--raised);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-top:4px;font-size:14px;font-weight:400;min-width:0}
+input[type=number]{font-family:var(--mono);font-variant-numeric:tabular-nums}
+label>span{display:block;font-size:12px;font-weight:400;color:var(--muted);margin-top:4px}
+.full{width:100%;margin-top:8px}
+.load-controls{display:grid;grid-template-columns:minmax(0,1fr) 80px;gap:8px}
+.divider-settings{display:grid;grid-template-columns:1.15fr 1fr;gap:12px;border-top:1px solid var(--line);margin-top:12px;padding-top:4px}
+.points{max-height:180px;overflow:auto;font:13px var(--mono);font-variant-numeric:tabular-nums}
+.point{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line-soft);padding:8px 0}
+.point>span small{display:block;font-size:12px;color:var(--muted)}
+.point button{min-height:28px;padding:4px 8px;font-size:12px;background:var(--raised);color:var(--secondary);border-radius:6px}
+.point button:hover{background:#ecf0ea;color:var(--ink)}
+.button-row{display:flex;gap:8px;margin-top:8px}
+.button-row>*{flex:1;min-width:0}
+.recording,.recording:hover{background:#a83e34!important}
+.wiring-image{display:block;width:100%;max-width:440px;height:auto;margin:4px auto}
+.wiring-card>.full{max-width:312px}
+footer{text-align:center;color:var(--muted);font-size:12px;margin-top:32px;line-height:2}
+[hidden]{display:none!important}
+@media(min-width:1200px){.plot-card canvas{height:280px}.plot-card{min-height:700px}}
+@media(max-width:1000px){.workbench{grid-template-columns:minmax(0,1fr) 312px;gap:16px}.card{padding:20px}.plot-controls{flex-wrap:wrap;gap:8px}.plot-controls label{min-width:96px}.metrics>div{padding:16px}.chart-label small{max-width:50%;text-align:right}.build{display:none}.plot-card>.section-heading{flex-wrap:wrap}}
+@media(max-width:720px){header{padding:12px 16px}.brand small{font-size:12px}.header-right{gap:4px}main{padding:24px 16px}.intro{gap:12px}h1{font-size:28px}.intro>div>p:last-child{font-size:14px}.intro button{padding:8px 12px}.connection{padding:16px}.connection-buttons button{padding:8px 12px}.connection-bottom{display:block}.connection-bottom span{display:block;max-width:100%;margin:8px 0}.metrics{grid-template-columns:1fr 1fr;margin-bottom:16px}.metrics>div{border-bottom:1px solid var(--line);padding:12px 16px}.metrics strong{font-size:28px}.metrics>div:nth-child(2){border-right:0}.metrics>div:nth-child(n+3){border-bottom:0}.workbench{display:flex;flex-direction:column;gap:16px}.workbench>.card{width:100%}.sensor-card{order:0;grid-template-columns:minmax(0,1fr) 112px;padding:16px}.sensor-card>svg{width:112px;height:120px}.plot-card{order:1}.calibration-card{order:2}.record-card{order:3}.wiring-card{order:4}.plot-card>.section-heading{display:block}.plot-controls{margin:12px 0 4px}.plot-controls label{flex:1}.chart-label{font-size:12px}canvas{height:212px}.cal-chart{height:144px}.points{max-height:220px}}
 </style></head>
 <body>
-<header><a class="brand" href="#"><span class="brand-mark">n</span><span>NOVA <b>/ FSR LAB</b><small>Single-sensor characterization</small></span></a><div class="header-right"><span class="build">A0 · RAW12 · USB v5</span><span id="connection-pill" class="pill">Offline</span></div></header>
+<header><a class="brand" href="#"><span class="brand-mark">n</span><span>NOVA <b>/ FSR Lab</b><small>Single-sensor characterization</small></span></a><div class="header-right"><span class="build">A0 · RAW12 · USB v5</span><span id="connection-pill" class="pill">Offline</span></div></header>
 <main>
- <div class="intro"><div><p class="eyebrow">YOUR MATERIAL. ITS RESPONSE.</p><h1>FSR Sensor Lab</h1><p>Watch the signal. Calibrate the force. Capture the test.</p></div><button id="demo" class="secondary">Explore demo</button></div>
+ <div class="intro"><div><h1>FSR Sensor Lab</h1><p>Live ADC, per-sample force calibration and CSV recording for one FSR on a Seeed XIAO</p></div><button id="demo" class="secondary">Explore demo</button></div>
  <section class="connection card" aria-label="Device connection"><div class="connection-buttons"><button id="usb">Connect USB</button><button id="ble" class="secondary">Connect Bluetooth</button><button id="disconnect" class="secondary" disabled>Disconnect</button></div><p id="status" role="status" aria-live="polite">Connect your XIAO with the NovaFSRRaw12 sketch, or explore the demo.</p><div class="connection-bottom"><span id="support"></span><button id="diagnostics" class="text-button">USB diagnostics</button></div></section>
  <section class="metrics" aria-label="Live readings">
-  <div><small>RAW ADC</small><strong id="adc">—</strong><span>12-bit · 0–4095 counts</span></div>
-  <div><small>CALIBRATED FORCE</small><strong id="force">— <em>N</em></strong><span id="force-status">Choose a sample to calibrate</span></div>
-  <div><small>SENSOR RESISTANCE</small><strong id="resistance">—</strong><span id="voltage">Divider estimate · voltage —</span></div>
-  <div><small>RECEIVED RATE</small><strong id="rate">— <em>Hz</em></strong><span id="missing">0 missing samples</span></div>
+  <div><small>Raw ADC</small><strong id="adc">—</strong><span>12-bit · 0–4095 counts</span></div>
+  <div><small>Calibrated force</small><strong id="force">— <em>N</em></strong><span id="force-status">Choose a sample to calibrate</span></div>
+  <div><small>Sensor resistance</small><strong id="resistance">—</strong><span id="voltage">Divider estimate · voltage —</span></div>
+  <div><small>Received rate</small><strong id="rate">— <em>Hz</em></strong><span id="missing">0 missing samples</span></div>
  </section>
  <div class="workbench">
-  <section class="card plot-card"><div class="section-heading"><div><p class="eyebrow">01 / LIVE RESPONSE</p><h2>Follow the load</h2></div><div class="plot-controls"><label>Window<select id="window"><option value="5">5 seconds</option><option value="10" selected>10 seconds</option><option value="30">30 seconds</option><option value="60">60 seconds</option></select></label><label>View<select id="plot-mode"><option value="both">ADC + force</option><option value="adc">ADC</option><option value="force">Force</option></select></label></div></div>
+  <section class="card plot-card"><div class="section-heading"><div><p class="eyebrow"><b>01</b>Live response</p><h2>Follow the load</h2></div><div class="plot-controls"><label>Window<select id="window"><option value="5">5 seconds</option><option value="10" selected>10 seconds</option><option value="30">30 seconds</option><option value="60">60 seconds</option></select></label><label>View<select id="plot-mode"><option value="both">ADC + force</option><option value="adc">ADC</option><option value="force">Force</option></select></label></div></div>
    <div id="adc-panel" class="chart-panel"><div class="chart-label"><span><i class="dot adc-dot"></i>Raw ADC</span><small>Acquisition time · seconds</small></div><canvas id="adc-chart" aria-label="Live ADC counts versus acquisition time" role="img"></canvas></div>
    <div id="force-panel" class="chart-panel"><div class="chart-label"><span><i class="dot force-dot"></i>Estimated force · N</span><small>Within the sample's measured calibration range</small></div><canvas id="force-chart" aria-label="Live calibrated force in newtons versus acquisition time" role="img"></canvas></div>
    <p id="plot-note" class="muted small">Connect a sensor to start the live plots. The demo shows a synthetic ADC signal.</p>
   </section>
-  <section class="card sensor-card"><div class="sensor-copy"><p class="eyebrow">SENSING AREA</p><h2 id="visual-name">Sample 1</h2><p id="visual-state" class="muted small">Waiting for a fresh reading</p></div>
+  <section class="card sensor-card"><div class="sensor-copy"><p class="eyebrow">Sensing area</p><h2 id="visual-name">Sample 1</h2><p id="visual-state" class="muted small">Waiting for a fresh reading</p></div>
    <svg id="sensor-image" viewBox="0 0 190 205" role="img" aria-label="FSR sensor indicator; colour follows raw ADC">
     <path d="M73 119 L73 184 Q73 194 83 194 L107 194 Q117 194 117 184 L117 119" fill="#e1e6df" stroke="#a6b7ab" stroke-width="2"/>
     <path d="M87 123 L87 187 M103 123 L103 187" stroke="#9aa7a3" stroke-width="5"/>
     <circle cx="95" cy="79" r="70" fill="#eef2ea" stroke="#c8d3c7" stroke-width="2"/>
     <circle id="sensor-fill" cx="95" cy="79" r="58" fill="#d5ded8"/>
     <g stroke="#fff" opacity=".65" stroke-width="2.1"><path d="M61 40 H128 M54 48 H134 M49 56 H140 M46 64 H143 M44 72 H145 M44 80 H145 M45 88 H144 M47 96 H141 M51 104 H137 M58 112 H130 M66 120 H120"/></g>
-    <circle cx="95" cy="79" r="26" fill="#fff" opacity=".94"/><text id="sensor-value" x="95" y="80" text-anchor="middle" dominant-baseline="middle" fill="#173b35" font-size="18" font-weight="700">—</text><text x="95" y="95" text-anchor="middle" fill="#687d75" font-size="8">ADC</text>
-   </svg><div class="legend"><span>0</span><div class="gradient"></div><span>4095</span></div><p class="small muted sensor-caption">Green → yellow → red follows raw ADC.</p>
+    <circle cx="95" cy="79" r="26" fill="#fff" opacity=".94"/><text id="sensor-value" x="95" y="80" text-anchor="middle" dominant-baseline="middle" fill="#173b35" font-size="18" font-weight="500">—</text><text x="95" y="97" text-anchor="middle" fill="#687d75" font-size="11">ADC</text>
+   </svg><div class="legend"><span>0</span><div class="gradient"></div><span>4095</span></div><p class="small muted sensor-caption">Colour follows raw ADC, green to red</p>
   </section>
-  <section class="card calibration-card"><p class="eyebrow">02 / SAMPLE & CALIBRATION</p><div class="section-heading"><h2>One curve per sample</h2><button id="add-profile" class="text-button">+ Sample</button></div>
+  <section class="card calibration-card"><p class="eyebrow"><b>02</b>Sample and calibration</p><div class="section-heading"><h2>One curve per sample</h2><button id="add-profile" class="text-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add sample</button></div>
    <label>Sample profile<select id="profile"></select></label><label>Sample name<input id="profile-name" maxlength="80" value="Sample 1"></label><p class="muted small">Test one FSR at a time on A0. Select its profile when you swap samples.</p>
    <div class="divider-settings"><label>Pull-down resistor<input id="divider" type="number" min="100" max="1000000" step="100" value="10000"><span>Ω · enter the actual installed value</span></label><label>Supply estimate<input id="vdd" type="number" min="2" max="3.6" step="0.01" value="3.3"><span>V · for voltage display</span></label></div>
    <button id="zero" class="secondary full" disabled>Capture unloaded · 0 N</button><div class="load-controls"><label>Measured reference load<input id="load" type="number" min="0" step="any" placeholder="e.g. 0.5"></label><label>Unit<select id="unit"><option value="kg">kg</option><option value="g">g</option><option value="N">N</option></select></label></div><button id="capture" class="full" disabled>Capture loaded point</button>
    <p id="cal-message" role="status" class="small muted">Start with 0 N, then capture at least two different measured loads. Hold each load steady for one second.</p><div id="points" class="points"></div><canvas id="cal-chart" class="cal-chart" aria-label="Applied force versus mean ADC calibration anchors" role="img"></canvas>
    <div class="button-row"><button id="export-profiles" class="secondary">Export profiles</button><button id="import-profiles" class="secondary">Import profiles</button></div><button id="clear-profile" class="text-button">Clear this calibration</button><input id="profile-file" type="file" accept=".json,application/json" hidden>
   </section>
-  <section class="card record-card"><p class="eyebrow">03 / RECORD A TEST</p><div class="section-heading"><div><h2>Keep the whole signal</h2><p class="muted small">Raw ADC, force validity, electrical estimates and board timestamps.</p></div><span id="record-badge" class="pill">Ready</span></div><label>Test name<input id="test-name" maxlength="80" value="FSR loading test"></label><div class="button-row"><button id="record" disabled>Start recording</button><button id="record-disk" class="secondary" disabled>Record to disk</button></div><p id="record-status" role="status" class="small muted">No recording yet.</p><div class="button-row"><button id="csv" class="secondary" disabled>Export CSV</button><button id="session-json" class="secondary" disabled>Session JSON</button></div><p id="disk-status" class="small muted" role="status"></p><p class="small muted">Standard recording holds up to 100,000 samples (about 8 min 20 s at 200 Hz). Export before closing. Desktop folder recording saves CSV segments as you go.</p></section>
-  <section class="card wiring-card"><p class="eyebrow">04 / THE BENCH SETUP</p><h2>A simple voltage divider</h2>
+  <section class="card record-card"><p class="eyebrow"><b>03</b>Record a test</p><div class="section-heading"><div><h2>Keep the whole signal</h2><p class="muted small">Raw ADC, force validity, electrical estimates and board timestamps</p></div><span id="record-badge" class="pill">Ready</span></div><label>Test name<input id="test-name" maxlength="80" value="FSR loading test"></label><div class="button-row"><button id="record" disabled>Start recording</button><button id="record-disk" class="secondary" disabled>Record to disk</button></div><p id="record-status" role="status" class="small muted">No recording yet.</p><div class="button-row"><button id="csv" class="secondary" disabled>Export CSV</button><button id="session-json" class="secondary" disabled>Session JSON</button></div><p id="disk-status" class="small muted" role="status"></p><p class="small muted">Standard recording holds up to 100,000 samples (about 8 min 20 s at 200 Hz). Export before closing. Desktop folder recording saves CSV segments as you go.</p></section>
+  <section class="card wiring-card"><p class="eyebrow"><b>04</b>Bench setup</p><h2>A simple voltage divider</h2>
    <svg viewBox="0 0 430 160" role="img" aria-label="Wire 3.3 volts through the FSR to A0; connect a pull-down resistor from A0 to ground" class="wiring-image"><g stroke="#536f63" stroke-width="2.3" fill="none"><path d="M25 68 H69 M139 68 H214 M214 68 H265 M345 68 H403 M214 68 V122"/><rect x="69" y="48" width="70" height="40" rx="6"/><rect x="265" y="48" width="80" height="40" rx="6"/></g><circle cx="214" cy="68" r="5" fill="#147865"/><g font-family="system-ui" font-size="14" fill="#193b31" text-anchor="middle"><text x="25" y="37">3V3</text><text x="104" y="74">FSR</text><text id="wiring-resistor" x="305" y="74">10 kΩ</text><text x="403" y="37">GND</text><text x="214" y="146">A0</text></g></svg>
    <p class="small muted">One FSR terminal to <b>3V3</b>. The other goes to <b>A0</b> and one end of the resistor. The resistor's other end goes to <b>GND</b>. Use the board's 3.3 V pin, not 5 V.</p><button id="firmware" class="secondary full">Download XIAO firmware</button><p class="small muted">Arduino board: Seeed XIAO nRF52840 / Sense, Seeed nRF52 (Bluefruit) core. This app uses the dedicated NovaFSRRaw12 sketch.</p>
   </section>
@@ -498,14 +592,15 @@ function chart(canvas,rows,getValue,maxY,yTitle,{calibration=false}={}){
   const pad={l:48,r:13,t:17,b:32},w=width-pad.l-pad.r,h=height-pad.t-pad.b;
   const end=calibration?4095:(lab.latest?.timeMs||0)/1000,span=calibration?4095:Number($('window').value),start=calibration?0:Math.max(0,end-span),right=calibration?4095:Math.max(span,end);
   const X=v=>pad.l+(v-start)/(right-start)*w,Y=v=>pad.t+h-v/maxY*h;
-  ctx.font='10px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';ctx.lineWidth=1;ctx.fillStyle='#6a7e73';
-  for(let i=0;i<=4;i++){const y=pad.t+i*h/4,value=maxY*(1-i/4);ctx.strokeStyle='#edf1ea';ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(width-pad.r,y);ctx.stroke();ctx.textAlign='right';ctx.fillText(maxY<2?value.toFixed(2):Math.round(value).toString(),pad.l-8,y+3);}
+  if(maxY!==4095){const raw=maxY/4,p=10**Math.floor(Math.log10(raw)),n=raw/p,step=[1,2,2.5,3,4,5,6,8,10].find(k=>n<=k+1e-9)*p;maxY=step*4;}let dec=0;const tick=maxY/4;while(dec<3&&Math.abs(tick*10**dec-Math.round(tick*10**dec))>1e-6)dec++;if(maxY===4095)dec=0;
+  ctx.font='12px ui-monospace,SF Mono,Menlo,monospace';ctx.lineWidth=1;ctx.fillStyle='#66796f';
+  for(let i=0;i<=4;i++){const y=pad.t+i*h/4,value=maxY*(1-i/4);ctx.strokeStyle='#edf1ea';ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(width-pad.r,y);ctx.stroke();ctx.textAlign='right';ctx.fillText(value.toFixed(dec),pad.l-8,y+4);}
   for(let i=0;i<=4;i++){const v=start+(right-start)*i/4,x=X(v);ctx.textAlign=i===4?'right':i===0?'left':'center';ctx.fillText(calibration?Math.round(v).toString():v.toFixed(1),x,height-13);}
   ctx.textAlign='left';ctx.fillText(yTitle,0,10);ctx.textAlign='right';ctx.fillText(calibration?'ADC counts':'Time (s)',width-pad.r,height-1);
   ctx.save();ctx.beginPath();ctx.rect(pad.l,pad.t,w,h);ctx.clip();ctx.strokeStyle=calibration?'#15715c':canvas.id==='adc-chart'?'#277790':'#15715c';ctx.lineWidth=calibration?1.8:1.5;ctx.beginPath();let pen=false;
   for(const row of rows){const x=calibration?row.adc:row.timeMs/1000;if(x<start||x>right)continue;const value=getValue(row);if(value===null||!Number.isFinite(value)){pen=false;continue;}const px=X(x),py=Y(value);if(!pen||row.missedFrames>0)ctx.moveTo(px,py);else ctx.lineTo(px,py);pen=true;}
   ctx.stroke();if(calibration){for(const row of rows){ctx.beginPath();ctx.arc(X(row.adc),Y(row.n),3,0,Math.PI*2);ctx.fillStyle='#15715c';ctx.fill();}}
-  ctx.restore();if(rows.length===0){ctx.fillStyle='#849589';ctx.font='11px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';ctx.textAlign='center';ctx.fillText(calibration?'Measured load anchors appear here':'Waiting for acquisition data',pad.l+w/2,pad.t+h/2);}
+  ctx.restore();if(rows.length===0){ctx.fillStyle='#66796f';ctx.font='13px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';ctx.textAlign='center';ctx.fillText(calibration?'Measured load anchors appear here':'Waiting for acquisition data',pad.l+w/2,pad.t+h/2);}
 }
 function render(){
   const live=fresh(),p=currentProfile(),f=live?(lab.mode==='demo'?{n:null,status:'demo'}:forceAt(p,lab.latest.adc,settings.dividerOhm)):null;
@@ -513,7 +608,7 @@ function render(){
   $('adc').textContent=live?lab.latest.adc:'—';$('force').innerHTML=(f?.n!==null&&f?.n!==undefined?f.n.toFixed(2):'—')+' <em>N</em>';$('force-status').textContent=f?labels[f.status]:'Waiting for fresh data';
   if(live){const e=electricalAt(lab.latest.adc,settings);$('resistance').innerHTML=formatResistance(e.resistance);$('voltage').textContent=`${e.voltage.toFixed(3)} V · estimate at ${settings.vdd.toFixed(2)} V supply`;
     const span=lab.latest.timeMs-lab.rates[0].timeMs;$('rate').innerHTML=(span>0?((lab.rates.length-1)*1000/span).toFixed(1):'—')+' <em>Hz</em>';
-    $('sensor-fill').setAttribute('fill',`hsl(${120*(1-lab.latest.adc/4095)},78%,45%)`);$('sensor-value').textContent=lab.latest.adc;$('visual-state').textContent=lab.mode==='demo'?'Synthetic ADC signal':f.n===null?labels[f.status]:`${f.n.toFixed(2)} N · calibrated estimate`;
+    $('sensor-fill').setAttribute('fill',`hsl(${120*(1-lab.latest.adc/4095)},60%,45%)`);$('sensor-value').textContent=lab.latest.adc;$('visual-state').textContent=lab.mode==='demo'?'Synthetic ADC signal':f.n===null?labels[f.status]:`${f.n.toFixed(2)} N · calibrated estimate`;
     $('sensor-image').setAttribute('aria-label',`${p.name}: ${lab.latest.adc} ADC counts; colour follows raw ADC`);
   }else{$('resistance').textContent='—';$('voltage').textContent='Divider estimate · voltage —';$('rate').innerHTML='— <em>Hz</em>';$('sensor-fill').setAttribute('fill','#d5ded8');$('sensor-value').textContent='—';$('visual-state').textContent=lab.mode?'Stream paused':'Waiting for a fresh reading';}
   $('missing').textContent=`${lab.missing.toLocaleString()} missing samples`;
