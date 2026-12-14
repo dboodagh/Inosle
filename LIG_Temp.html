@@ -11,16 +11,17 @@
   button{font:inherit;padding:6px 12px;border:1px solid #888;border-radius:6px;background:#fff;cursor:pointer}
   button:disabled{opacity:.5;cursor:default}
   header button{background:#e8b04a;border-color:#e8b04a}
-  main{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;padding:20px}
-  .ch{background:#fff;border-radius:10px;padding:16px;border:1px solid #ddd}
-  .ch h2{margin:0 0 8px;font-size:16px}
+  main{display:grid;grid-template-columns:300px 1fr;gap:16px;padding:20px}
+  @media(max-width:800px){main{grid-template-columns:1fr}}
+  .card{background:#fff;border-radius:10px;padding:16px;border:1px solid #ddd}
+  h2{margin:0 0 8px;font-size:16px}
   label{display:block;margin:6px 0;font-size:13px;color:#555}
   select,input{font:inherit;width:100%;box-sizing:border-box;padding:5px;margin-top:2px}
-  .big{font:600 26px ui-monospace,monospace;margin:10px 0 2px}
+  .big{font:600 30px ui-monospace,monospace;margin:10px 0 2px}
   .small{font-size:12px;color:#666}
   .hint{font-size:12px;color:#a05a00;min-height:1em}
-  canvas{width:100%;height:120px;background:#fafafa;border:1px solid #eee;margin:8px 0}
-  .row{display:flex;gap:8px;align-items:end}
+  canvas{width:100%;height:420px;background:#fafafa;border:1px solid #eee;display:block}
+  .row{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
   .row label{flex:1}
   ul{padding-left:18px;margin:6px 0;font-size:13px}
   footer{padding:0 20px 20px;font-size:13px;color:#555}
@@ -31,24 +32,50 @@
   <h1>LIG Temperature Sensor Tester</h1>
   <span id="status" role="status">Not connected</span>
   <button id="connect">Connect XIAO</button>
-  <button id="rec" disabled>Start recording</button>
 </header>
-<main id="main"></main>
+<main>
+  <section class="card">
+    <h2>Sensor on A0</h2>
+    <label>Sensor model<select id="model"></select></label>
+    <label>Divider resistor (Ω)<input id="rdiv" type="number" min="1" step="any"></label>
+    <div class="big" id="value">—</div>
+    <div class="small" id="detail"></div>
+    <div class="hint" id="hint"></div>
+    <h2 style="margin-top:16px">Calibration</h2>
+    <div class="row">
+      <label>Reference temp (°C)<input id="tref" type="number" step="0.1"></label>
+      <button id="add">Add point</button>
+      <button id="clr">Clear</button>
+    </div>
+    <ul id="pts"></ul>
+    <div class="small" id="fit"></div>
+  </section>
+  <section class="card">
+    <div class="row">
+      <h2 style="margin:0 auto 0 0">Plot</h2>
+      <select id="plotWhat" style="width:auto" aria-label="Plot quantity"><option value="r">Resistance</option><option value="t">Temperature</option></select>
+      <span class="small" id="count">0 points</span>
+      <button id="csv">Download CSV</button>
+      <button id="reset">Clear data</button>
+    </div>
+    <canvas id="plot" width="1200" height="840" style="margin-top:10px"></canvas>
+  </section>
+</main>
 <footer>
-  Wiring per channel: 3V3 — LIG sensor — A0/A1/A2 — divider resistor — GND.
-  Resolution is best when the divider resistor ≈ the sensor resistance.
-  Calibrate each model: hold the sensor at a known temperature (reference thermometer), wait until R is stable, type the temperature, press "Add cal point". Two points minimum, 3–5 across your range is better.
+  Wiring: 3V3 — LIG sensor — A0 — divider resistor — GND. Resolution is best when the divider resistor ≈ the sensor resistance.
+  Test one sensor at a time: pick its model, press "Clear data", record, then "Download CSV" before switching sensors.
+  Calibrate each model: hold the sensor at a known temperature (reference thermometer), wait until R is stable, type the temperature, press "Add point". 2 points minimum, 3–5 across your range is better.
   Needs Chrome or Edge (Web Serial).
 </footer>
 <script>
 const MODELS = ['Serpentine 15 mm', 'Serpentine 25 mm', 'Serpentine 35 mm', 'Circular', 'FSR-electrode', 'Other'];
-const FULL = 4095, HIST = 600; // 12-bit ADC; 600 points = 2 min at 5 Hz
+const FULL = 4095; // 12-bit ADC
 const $ = id => document.getElementById(id);
 
 // Divider resistor on the low side (A0 to GND): c/FULL = Rdiv/(Rdiv+Rs)  =>  Rs = Rdiv*(FULL-c)/c
 const rFromAdc = (c, rdiv) => c <= 1 ? Infinity : c >= FULL - 1 ? 0 : rdiv * (FULL - c) / c;
 // Least squares T = a*R + b
-function fit(pts) {
+function fitLine(pts) {
   const n = pts.length; if (n < 2) return null;
   let sx = 0, sy = 0, sxx = 0, sxy = 0;
   for (const [x, y] of pts) { sx += x; sy += y; sxx += x * x; sxy += x * y; }
@@ -60,85 +87,75 @@ const fmtR = r => !isFinite(r) ? 'open' : r >= 1e6 ? (r / 1e6).toFixed(3) + ' M�
 
 // self-check
 console.assert(rFromAdc(2047.5, 10000) === 10000 && rFromAdc(1000, 10000) === 30950, 'divider math');
-{ const f = fit([[100, 20], [110, 30]]); console.assert(Math.abs(f.a - 1) < 1e-9 && Math.abs(f.b + 80) < 1e-9, 'fit math'); }
+{ const f = fitLine([[100, 20], [110, 30]]); console.assert(Math.abs(f.a - 1) < 1e-9 && Math.abs(f.b + 80) < 1e-9, 'fit math'); }
 
-const chans = [0, 1, 2].map(i => {
-  const s = JSON.parse(localStorage.getItem('ch' + i) || 'null') || { model: MODELS[i], rdiv: 10000 };
-  return { ...s, adc: NaN, r: NaN, t: NaN, hist: [] };
-});
-const calKey = c => 'cal:' + c.model;
-const cal = c => JSON.parse(localStorage.getItem(calKey(c)) || '[]');
-const save = i => localStorage.setItem('ch' + i, JSON.stringify({ model: chans[i].model, rdiv: chans[i].rdiv }));
+const st = JSON.parse(localStorage.getItem('settings') || 'null') || { model: MODELS[0], rdiv: 10000 };
+const cal = m => JSON.parse(localStorage.getItem('cal:' + m) || '[]');
+const fitFor = m => fitLine(cal(m));
+const tempOf = (r, f) => f && isFinite(r) ? f.a * r + f.b : NaN;
+const saveSettings = () => localStorage.setItem('settings', JSON.stringify(st));
+let data = [], t0 = null, lastR = NaN;  // data rows: {time, s, model, rdiv, adc, r}
 
-$('main').innerHTML = chans.map((c, i) => `
-<section class="ch">
-  <h2>Channel ${i} · pin A${i}</h2>
-  <label>Sensor model<select id="m${i}">${MODELS.map(m => `<option${m === c.model ? ' selected' : ''}>${m}</option>`).join('')}</select></label>
-  <label>Divider resistor (Ω)<input id="rd${i}" type="number" min="1" step="any" value="${c.rdiv}"></label>
-  <div class="big" id="v${i}">—</div>
-  <div class="small" id="d${i}"></div>
-  <div class="hint" id="h${i}"></div>
-  <canvas id="c${i}" width="600" height="160" aria-label="Channel ${i} history"></canvas>
-  <div class="row">
-    <label>Reference temp (°C)<input id="t${i}" type="number" step="0.1"></label>
-    <button id="add${i}">Add cal point</button>
-    <button id="clr${i}">Clear cal</button>
-  </div>
-  <ul id="p${i}"></ul>
-  <div class="small" id="f${i}"></div>
-</section>`).join('');
+$('model').innerHTML = MODELS.map(m => `<option${m === st.model ? ' selected' : ''}>${m}</option>`).join('');
+$('rdiv').value = st.rdiv;
+$('model').onchange = e => { st.model = e.target.value; saveSettings(); renderCal(); };
+$('rdiv').onchange = e => { const v = +e.target.value; if (v > 0) { st.rdiv = v; saveSettings(); } else e.target.value = st.rdiv; };
+$('plotWhat').onchange = draw;
 
-function renderCal(i) {
-  const c = chans[i], pts = cal(c), f = fit(pts);
-  $('p' + i).innerHTML = pts.map(([r, t]) => `<li>${t.toFixed(1)} °C → ${fmtR(r)}</li>`).join('');
-  c.fit = f; c.hist = []; // plot units change (Ω ↔ °C) when calibration changes
-  $('f' + i).textContent = !f ? 'Not calibrated: add 2+ points to get temperature.'
-    : `T = ${f.a.toExponential(4)}·R + ${f.b.toFixed(2)}   |   R@25°C ≈ ${fmtR((25 - f.b) / f.a)}   |   TCR ≈ ${(100 / (25 - f.b)).toFixed(4)} %/°C`;
+function renderCal() {
+  const pts = cal(st.model), f = fitLine(pts);
+  $('pts').innerHTML = pts.map(([r, t]) => `<li>${t.toFixed(1)} °C → ${fmtR(r)}</li>`).join('');
+  $('fit').textContent = !f ? `"${st.model}" not calibrated: add 2+ points to get temperature.`
+    : `T = ${f.a.toExponential(4)}·R + ${f.b.toFixed(2)} | R@25°C ≈ ${fmtR((25 - f.b) / f.a)} | TCR ≈ ${(100 / (25 - f.b)).toFixed(4)} %/°C`;
+  $('plotWhat').value = f ? 't' : 'r';
+  draw();
+}
+$('add').onclick = () => {
+  const t = parseFloat($('tref').value);
+  if (!isFinite(lastR) || lastR <= 0) return alert('No valid resistance reading yet.');
+  if (!isFinite(t)) return alert('Type the reference temperature first.');
+  localStorage.setItem('cal:' + st.model, JSON.stringify([...cal(st.model), [lastR, t]]));
+  renderCal();
+};
+$('clr').onclick = () => { if (confirm(`Delete calibration for "${st.model}"?`)) { localStorage.removeItem('cal:' + st.model); renderCal(); } };
+
+function draw() {
+  const cv = $('plot'), g = cv.getContext('2d'), W = cv.width, H = cv.height, L = 130, B = 50, T = 20, R = 20;
+  g.clearRect(0, 0, W, H);
+  $('count').textContent = data.length + ' points';
+  const wantT = $('plotWhat').value === 't', fits = {};
+  const pts = data.map(d => [d.s, wantT ? tempOf(d.r, fits[d.model] ??= fitFor(d.model)) : d.r]).filter(p => isFinite(p[1]));
+  g.fillStyle = '#666'; g.font = '22px sans-serif';
+  if (pts.length < 2) { g.fillText(wantT && !fitFor(st.model) ? 'Calibrate this model to plot temperature.' : 'Waiting for data…', L, H / 2); return; }
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const x0 = xs[0], x1 = Math.max(xs[xs.length - 1], x0 + 1);
+  let y0 = Math.min(...ys), y1 = Math.max(...ys); const pad = (y1 - y0) * 0.05 || 0.5; y0 -= pad; y1 += pad;
+  const X = x => L + (x - x0) / (x1 - x0) * (W - L - R), Y = y => H - B - (y - y0) / (y1 - y0) * (H - B - T);
+  const fy = wantT ? y => y.toFixed(2) + ' °C' : fmtR;
+  g.strokeStyle = '#e4e4e4'; g.lineWidth = 1; g.textAlign = 'right';
+  for (let k = 0; k <= 5; k++) {
+    const y = y0 + (y1 - y0) * k / 5;
+    g.beginPath(); g.moveTo(L, Y(y)); g.lineTo(W - R, Y(y)); g.stroke(); g.fillText(fy(y), L - 8, Y(y) + 7);
+  }
+  g.textAlign = 'center';
+  for (let k = 0; k <= 5; k++) { const x = x0 + (x1 - x0) * k / 5; g.fillText(x.toFixed(0) + ' s', X(x), H - 15); }
+  g.beginPath(); pts.forEach(([x, y]) => g.lineTo(X(x), Y(y)));
+  g.strokeStyle = '#c0392b'; g.lineWidth = 2.5; g.stroke(); g.textAlign = 'left';
 }
 
-chans.forEach((c, i) => {
-  $('m' + i).onchange = e => { c.model = e.target.value; save(i); renderCal(i); };
-  $('rd' + i).onchange = e => { const v = +e.target.value; if (v > 0) { c.rdiv = v; save(i); c.hist = []; } };
-  $('add' + i).onclick = () => {
-    const t = parseFloat($('t' + i).value);
-    if (!isFinite(c.r) || c.r <= 0) return alert('No valid resistance reading on this channel yet.');
-    if (!isFinite(t)) return alert('Type the reference temperature first.');
-    localStorage.setItem(calKey(c), JSON.stringify([...cal(c), [c.r, t]]));
-    renderCal(i);
-  };
-  $('clr' + i).onclick = () => { if (confirm(`Delete calibration for "${c.model}"?`)) { localStorage.removeItem(calKey(c)); renderCal(i); } };
-  renderCal(i);
-});
-
-function draw(i) {
-  const cv = $('c' + i), g = cv.getContext('2d'), h = chans[i].hist;
-  g.clearRect(0, 0, cv.width, cv.height);
-  const v = h.filter(isFinite); if (v.length < 2) return;
-  let lo = Math.min(...v), hi = Math.max(...v); if (hi - lo < 1e-6) { hi += 0.5; lo -= 0.5; }
-  g.beginPath();
-  h.forEach((y, k) => isFinite(y) && g.lineTo(k * cv.width / (HIST - 1), cv.height - 12 - (y - lo) / (hi - lo) * (cv.height - 30)));
-  g.strokeStyle = '#c0392b'; g.lineWidth = 2; g.stroke();
-  const u = chans[i].fit ? v => v.toFixed(2) + ' °C' : fmtR;
-  g.fillStyle = '#555'; g.font = '20px sans-serif';
-  g.fillText(u(hi), 6, 20); g.fillText(u(lo), 6, cv.height - 4);
-}
-
-let rows = null; // recording buffer
+let drawQueued = false;
 function onLine(line) {
-  const adc = line.trim().split(',').map(Number);
-  if (adc.length !== 3 || adc.some(isNaN)) return; // ignore boot noise / partial lines
-  chans.forEach((c, i) => {
-    c.adc = adc[i]; c.r = rFromAdc(c.adc, c.rdiv); c.t = c.fit && isFinite(c.r) ? c.fit.a * c.r + c.fit.b : NaN;
-    $('v' + i).textContent = c.fit ? (isFinite(c.t) ? c.t.toFixed(2) + ' °C' : '—') : fmtR(c.r);
-    $('d' + i).textContent = `R = ${fmtR(c.r)} · ADC ${c.adc.toFixed(1)}/${FULL} · ${(c.adc / FULL * 3.3).toFixed(3)} V`;
-    const k = c.r / c.rdiv;
-    $('h' + i).textContent = !isFinite(c.r) ? 'Open circuit: sensor not connected?'
-      : c.r === 0 ? 'Short circuit.'
-      : k > 3 || k < 1 / 3 ? `Divider is far from sensor R: use ≈ ${fmtR(c.r)} for best resolution.` : '';
-    c.hist.push(c.fit ? c.t : c.r); if (c.hist.length > HIST) c.hist.shift();
-    draw(i);
-  });
-  if (rows) rows.push([new Date().toISOString(), ...chans.flatMap(c => [c.model, c.rdiv, c.adc, c.r, c.t])]);
+  const adc = parseFloat(line); // first number on the line
+  if (!isFinite(adc)) return;   // ignore boot noise / partial lines
+  const now = Date.now(); t0 ??= now;
+  const r = lastR = rFromAdc(adc, st.rdiv), t = tempOf(r, fitFor(st.model));
+  data.push({ time: new Date(now).toISOString(), s: (now - t0) / 1000, model: st.model, rdiv: st.rdiv, adc, r });
+  $('value').textContent = isFinite(t) ? t.toFixed(2) + ' °C' : fmtR(r);
+  $('detail').textContent = `R = ${fmtR(r)} · ADC ${adc.toFixed(1)}/${FULL} · ${(adc / FULL * 3.3).toFixed(3)} V`;
+  const k = r / st.rdiv;
+  $('hint').textContent = !isFinite(r) ? 'Open circuit: sensor not connected?' : r === 0 ? 'Short circuit.'
+    : k > 3 || k < 1 / 3 ? `Divider is far from sensor R: use ≈ ${fmtR(r)} for best resolution.` : '';
+  if (!drawQueued) { drawQueued = true; requestAnimationFrame(() => { drawQueued = false; draw(); }); }
 }
 
 $('connect').onclick = async () => {
@@ -146,7 +163,7 @@ $('connect').onclick = async () => {
   try {
     const port = await navigator.serial.requestPort();
     await port.open({ baudRate: 115200 });
-    $('status').textContent = 'Connected'; $('connect').disabled = true; $('rec').disabled = false;
+    $('status').textContent = 'Connected'; $('connect').disabled = true;
     const reader = port.readable.pipeThrough(new TextDecoderStream()).getReader();
     let buf = '';
     for (;;) {
@@ -157,15 +174,21 @@ $('connect').onclick = async () => {
   $('connect').disabled = false;
 };
 
-$('rec').onclick = () => {
-  if (!rows) { rows = []; $('rec').textContent = 'Stop & download CSV'; return; }
-  const head = ['time', ...[0, 1, 2].flatMap(i => [`model${i}`, `rdiv${i}_ohm`, `adc${i}`, `r${i}_ohm`, `t${i}_C`])];
-  const csv = [head, ...rows].map(r => r.join(',')).join('\n');
+$('csv').onclick = () => {
+  if (!data.length) return alert('No data yet.');
+  const fits = {};
+  const rows = data.map(d => [d.time, d.s.toFixed(3), d.model, d.rdiv, d.adc, isFinite(d.r) ? d.r.toFixed(2) : 'open',
+    (t => isFinite(t) ? t.toFixed(3) : '')(tempOf(d.r, fits[d.model] ??= fitFor(d.model)))]);
+  const csv = [['time', 'elapsed_s', 'model', 'divider_ohm', 'adc', 'resistance_ohm', 'temperature_C'], ...rows].map(r => r.join(',')).join('\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-  a.download = `lig_sensors_${new Date().toISOString().replace(/[:.]/g, '-')}.csv`; a.click();
-  rows = null; $('rec').textContent = 'Start recording';
+  a.download = `lig_${st.model.replace(/\W+/g, '_')}_${new Date().toISOString().replace(/[:.]/g, '-')}.csv`;
+  a.click();
 };
+$('reset').onclick = () => { if (!data.length || confirm('Clear all recorded data? Download the CSV first if you need it.')) { data = []; t0 = null; draw(); } };
+window.onbeforeunload = () => data.length ? true : undefined; // warn before losing unsaved data
+
+renderCal();
 </script>
 </body>
 </html>
