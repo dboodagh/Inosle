@@ -32,6 +32,7 @@
   <h1>LIG Temperature Sensor Tester</h1>
   <span id="status" role="status">Not connected</span>
   <button id="connect">Connect XIAO</button>
+  <button id="disconnect" disabled>Disconnect</button>
 </header>
 <main>
   <section class="card">
@@ -158,21 +159,29 @@ function onLine(line) {
   if (!drawQueued) { drawQueued = true; requestAnimationFrame(() => { drawQueued = false; draw(); }); }
 }
 
+let port = null, reader = null;
+const setConnected = on => { $('connect').disabled = on; $('disconnect').disabled = !on; };
 $('connect').onclick = async () => {
   if (!('serial' in navigator)) return alert('Web Serial is not available. Use Chrome or Edge on a desktop.');
   try {
-    const port = await navigator.serial.requestPort();
+    port = await navigator.serial.requestPort();
     await port.open({ baudRate: 115200 });
-    $('status').textContent = 'Connected'; $('connect').disabled = true;
-    const reader = port.readable.pipeThrough(new TextDecoderStream()).getReader();
+    $('status').textContent = 'Connected'; setConnected(true);
+    const dec = new TextDecoderStream(), piped = port.readable.pipeTo(dec.writable).catch(() => {});
+    reader = dec.readable.getReader();
     let buf = '';
     for (;;) {
       const { value, done } = await reader.read(); if (done) break;
       buf += value; const lines = buf.split('\n'); buf = lines.pop(); lines.forEach(onLine);
     }
+    await piped; // port.readable must be released before the port can close
+    $('status').textContent = 'Disconnected';
   } catch (e) { $('status').textContent = 'Disconnected: ' + e.message; }
-  $('connect').disabled = false;
+  reader = null;
+  await port?.close().catch(() => {}); port = null;
+  setConnected(false);
 };
+$('disconnect').onclick = () => reader?.cancel(); // ends the read loop above, which then closes the port
 
 $('csv').onclick = () => {
   if (!data.length) return alert('No data yet.');
