@@ -4,70 +4,131 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LIG Temperature Sensor Tester</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  body{font:15px system-ui,sans-serif;margin:0;background:#f4f2ee;color:#222}
-  header{display:flex;gap:12px;align-items:center;padding:14px 20px;background:#1d1d1b;color:#fff;flex-wrap:wrap}
-  header h1{font-size:18px;margin:0 auto 0 0}
-  button{font:inherit;padding:6px 12px;border:1px solid #888;border-radius:6px;background:#fff;cursor:pointer}
-  button:disabled{opacity:.5;cursor:default}
-  header button{background:#e8b04a;border-color:#e8b04a}
-  main{display:grid;grid-template-columns:300px 1fr;gap:16px;padding:20px}
-  @media(max-width:800px){main{grid-template-columns:1fr}}
-  .card{background:#fff;border-radius:10px;padding:16px;border:1px solid #ddd}
-  h2{margin:0 0 8px;font-size:16px}
-  label{display:block;margin:6px 0;font-size:13px;color:#555}
-  select,input{font:inherit;width:100%;box-sizing:border-box;padding:5px;margin-top:2px}
-  .big{font:600 30px ui-monospace,monospace;margin:10px 0 2px}
-  .small{font-size:12px;color:#666}
-  .hint{font-size:12px;color:#a05a00;min-height:1em}
-  canvas{width:100%;height:420px;background:#fafafa;border:1px solid #eee;display:block}
-  .row{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+  :root{
+    --bg:#f7f4ee; --card:#fdfbf7; --raised:#efe9df; --line:rgba(31,27,22,.09);
+    --text:#1f1b16; --text2:#5e554a; --muted:#7b7266;
+    --amber:#c77700; --amber-ink:#8f5400; /* polyimide film: trace colour / amber as text */
+    --ease:cubic-bezier(.22,1,.36,1);
+    --sans:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:400 14px/20px var(--sans)}
+  :focus-visible{outline:2px solid var(--amber-ink);outline-offset:2px}
+
+  header{height:56px;display:flex;align-items:center;gap:12px;padding:0 32px;border-bottom:1px solid var(--line);background:var(--card)}
+  .brand{display:flex;align-items:center;gap:10px;margin-right:auto;font-weight:500;font-size:16px}
+  .brand svg{display:block}
+  .status{display:flex;align-items:center;gap:8px;font:400 12px/16px var(--mono);color:var(--text2);margin-right:8px}
+  .dot{width:8px;height:8px;border-radius:4px;border:1.5px solid var(--muted);transition:background-color .16s var(--ease),border-color .16s var(--ease)}
+  .live .dot{background:var(--amber);border-color:var(--amber)}
+
+  button{font:500 14px/20px var(--sans);height:36px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;
+    transition:background-color .15s var(--ease),border-color .15s var(--ease),transform .12s var(--ease)}
+  button:hover:not(:disabled){background:var(--raised)}
+  button:active:not(:disabled){transform:scale(.98)}
+  button:disabled{color:var(--muted);background:transparent;cursor:default}
+  button.primary{background:var(--text);border-color:var(--text);color:#fdfbf7}
+  button.primary:hover:not(:disabled){background:#3a332b}
+  button.primary:disabled{background:var(--raised);border-color:var(--raised);color:var(--muted)}
+  button.quiet{border-color:transparent;background:transparent;color:var(--text2)}
+  button.quiet:hover:not(:disabled){background:var(--raised);color:var(--text)}
+
+  main{display:grid;grid-template-columns:320px 1fr;gap:24px;padding:24px 32px 48px;max-width:1600px;margin:0 auto}
+  @media(max-width:860px){main{grid-template-columns:1fr;padding:16px}header{padding:0 16px}.status span{display:none}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+  .side{display:flex;flex-direction:column;gap:16px}
+  h2{margin:0;font-size:14px;font-weight:500}
+  .sub{color:var(--muted);font:400 12px/16px var(--mono)}
+  label{display:block;margin-top:12px;font-size:13px;color:var(--text2)}
+  select,input{display:block;width:100%;height:36px;margin-top:4px;padding:0 10px;font:400 14px var(--sans);color:var(--text);
+    background:var(--raised);border:1px solid var(--line);border-radius:8px}
+  input[type=number]{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+  /* the readout: the one instrument-like moment besides the trace */
+  .readout{margin-top:16px;padding:16px;border-radius:8px;background:var(--raised)}
+  .value{font:500 36px/44px var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .detail{margin-top:4px;color:var(--text2);font:400 12px/16px var(--mono);font-variant-numeric:tabular-nums}
+  .hint{margin-top:8px;font-size:13px;color:var(--amber-ink)}
+  .hint:empty{display:none}
+
+  .row{display:flex;gap:8px;align-items:end}
   .row label{flex:1}
-  ul{padding-left:18px;margin:6px 0;font-size:13px}
-  footer{padding:0 20px 20px;font-size:13px;color:#555}
+  ul.pts{list-style:none;margin:12px 0 0;padding:0}
+  ul.pts li{display:flex;justify-content:space-between;height:32px;align-items:center;border-top:1px solid var(--line);font:400 13px var(--mono);font-variant-numeric:tabular-nums}
+  ul.pts li span:last-child{color:var(--text2)}
+  .fit{margin-top:12px;color:var(--text2);font:400 12px/18px var(--mono)}
+
+  .plot-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .plot-head h2{margin-right:auto;font-size:16px}
+  .plot-head select{width:auto;margin:0}
+  canvas{display:block;width:100%;height:clamp(320px,56vh,560px);margin-top:16px}
+
+  .notes{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:20px;padding-top:20px;border-top:1px solid var(--line);color:var(--text2);font-size:13px}
+  @media(max-width:860px){.notes{grid-template-columns:1fr}}
+  .notes h3{margin:0 0 4px;font-size:13px;font-weight:500;color:var(--text)}
+  .notes p{margin:0}
+  .credit{grid-column:1/-1;color:var(--muted);font-size:12px}
 </style>
 </head>
 <body>
 <header>
-  <h1>LIG Temperature Sensor Tester</h1>
-  <span id="status" role="status">Not connected</span>
-  <button id="connect">Connect XIAO</button>
+  <div class="brand">
+    <!-- serpentine trace, like the sensor pattern -->
+    <svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden="true">
+      <path d="M3 4h16v4.67H3v4.66h16V18H3" stroke="#c77700" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    </svg>
+    LIG sensor tester
+  </div>
+  <div class="status" id="statusBox"><i class="dot" id="dot"></i><span id="status" role="status">Not connected</span></div>
+  <button id="connect" class="primary">Connect XIAO</button>
   <button id="disconnect" disabled>Disconnect</button>
 </header>
+
 <main>
+  <div class="side">
+    <section class="card">
+      <h2>Sensor on A0</h2>
+      <label>Sensor model<select id="model"></select></label>
+      <label>Divider resistor (Ω)<input id="rdiv" type="number" min="1" step="any"></label>
+      <div class="readout">
+        <div class="value" id="value">—</div>
+        <div class="detail" id="detail">Waiting for readings</div>
+        <div class="hint" id="hint"></div>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Calibration</h2>
+      <div class="row">
+        <label>Reference temperature (°C)<input id="tref" type="number" step="0.1"></label>
+        <button id="add">Add point</button>
+      </div>
+      <ul class="pts" id="pts"></ul>
+      <div class="fit" id="fit"></div>
+      <button id="clr" class="quiet" style="margin:8px 0 0 -12px">Clear points</button>
+    </section>
+  </div>
+
   <section class="card">
-    <h2>Sensor on A0</h2>
-    <label>Sensor model<select id="model"></select></label>
-    <label>Divider resistor (Ω)<input id="rdiv" type="number" min="1" step="any"></label>
-    <div class="big" id="value">—</div>
-    <div class="small" id="detail"></div>
-    <div class="hint" id="hint"></div>
-    <h2 style="margin-top:16px">Calibration</h2>
-    <div class="row">
-      <label>Reference temp (°C)<input id="tref" type="number" step="0.1"></label>
-      <button id="add">Add point</button>
-      <button id="clr">Clear</button>
-    </div>
-    <ul id="pts"></ul>
-    <div class="small" id="fit"></div>
-  </section>
-  <section class="card">
-    <div class="row">
-      <h2 style="margin:0 auto 0 0">Plot</h2>
-      <select id="plotWhat" style="width:auto" aria-label="Plot quantity"><option value="r">Resistance</option><option value="t">Temperature</option></select>
-      <span class="small" id="count">0 points</span>
+    <div class="plot-head">
+      <h2 id="plotTitle">Resistance over time</h2>
+      <span class="sub" id="count">0 points</span>
+      <select id="plotWhat" aria-label="Plot quantity"><option value="r">Resistance</option><option value="t">Temperature</option></select>
       <button id="csv">Download CSV</button>
-      <button id="reset">Clear data</button>
+      <button id="reset" class="quiet">Clear data</button>
     </div>
-    <canvas id="plot" width="1200" height="840" style="margin-top:10px"></canvas>
+    <canvas id="plot" width="1600" height="900" aria-label="Sensor reading over time"></canvas>
+    <div class="notes">
+      <div><h3>Wiring</h3><p>3V3 → LIG sensor → A0 → divider resistor → GND. Resolution is best when the divider is close to the sensor's resistance.</p></div>
+      <div><h3>One sensor at a time</h3><p>Pick the model, clear the data, record, then download the CSV before you swap sensors.</p></div>
+      <div><h3>Calibration</h3><p>Hold the sensor at a known temperature until R settles, type it in and add a point. Two points minimum, three to five across your range is better.</p></div>
+      <p class="credit">Needs Chrome or Edge (Web Serial). Readings stay in this tab until you download them.</p>
+    </div>
   </section>
 </main>
-<footer>
-  Wiring: 3V3 — LIG sensor — A0 — divider resistor — GND. Resolution is best when the divider resistor ≈ the sensor resistance.
-  Test one sensor at a time: pick its model, press "Clear data", record, then "Download CSV" before switching sensors.
-  Calibrate each model: hold the sensor at a known temperature (reference thermometer), wait until R is stable, type the temperature, press "Add point". 2 points minimum, 3–5 across your range is better.
-  Needs Chrome or Edge (Web Serial).
-</footer>
+
 <script>
 const MODELS = ['Serpentine 15 mm', 'Serpentine 25 mm', 'Serpentine 35 mm', 'Circular', 'FSR-electrode', 'Other'];
 const FULL = 4095; // 12-bit ADC
@@ -105,9 +166,11 @@ $('plotWhat').onchange = draw;
 
 function renderCal() {
   const pts = cal(st.model), f = fitLine(pts);
-  $('pts').innerHTML = pts.map(([r, t]) => `<li>${t.toFixed(1)} °C → ${fmtR(r)}</li>`).join('');
-  $('fit').textContent = !f ? `"${st.model}" not calibrated: add 2+ points to get temperature.`
-    : `T = ${f.a.toExponential(4)}·R + ${f.b.toFixed(2)} | R@25°C ≈ ${fmtR((25 - f.b) / f.a)} | TCR ≈ ${(100 / (25 - f.b)).toFixed(4)} %/°C`;
+  $('pts').innerHTML = pts.map(([r, t]) => `<li><span>${t.toFixed(1)} °C</span><span>${fmtR(r)}</span></li>`).join('');
+  $('fit').textContent = !f ? `${st.model} is not calibrated. Add two or more points to read temperature.`
+    : `T = ${f.a.toExponential(4)}·R + ${f.b.toFixed(2)}\nR at 25 °C ≈ ${fmtR((25 - f.b) / f.a)} · TCR ≈ ${(100 / (25 - f.b)).toFixed(4)} %/°C`;
+  $('fit').style.whiteSpace = 'pre-line';
+  $('clr').hidden = !pts.length;
   $('plotWhat').value = f ? 't' : 'r';
   draw();
 }
@@ -120,28 +183,41 @@ $('add').onclick = () => {
 };
 $('clr').onclick = () => { if (confirm(`Delete calibration for "${st.model}"?`)) { localStorage.removeItem('cal:' + st.model); renderCal(); } };
 
+const C = { grid: 'rgba(31,27,22,0.07)', axis: 'rgba(31,27,22,0.18)', label: '#7b7266', trace: '#c77700', font: '22px "IBM Plex Mono", ui-monospace, monospace' };
 function draw() {
-  const cv = $('plot'), g = cv.getContext('2d'), W = cv.width, H = cv.height, L = 130, B = 50, T = 20, R = 20;
+  const cv = $('plot'), g = cv.getContext('2d'), W = cv.width, H = cv.height, L = 150, B = 56, T = 16, R = 24;
   g.clearRect(0, 0, W, H);
-  $('count').textContent = data.length + ' points';
   const wantT = $('plotWhat').value === 't', fits = {};
+  $('plotTitle').textContent = wantT ? 'Temperature over time' : 'Resistance over time';
+  $('count').textContent = data.length.toLocaleString() + ' points';
   const pts = data.map(d => [d.s, wantT ? tempOf(d.r, fits[d.model] ??= fitFor(d.model)) : d.r]).filter(p => isFinite(p[1]));
-  g.fillStyle = '#666'; g.font = '22px sans-serif';
-  if (pts.length < 2) { g.fillText(wantT && !fitFor(st.model) ? 'Calibrate this model to plot temperature.' : 'Waiting for data…', L, H / 2); return; }
+  g.font = C.font; g.fillStyle = C.label;
+  if (pts.length < 2) {
+    g.textAlign = 'center';
+    g.fillText(wantT && !fitFor(st.model) ? 'Calibrate this model to plot temperature' : 'Connect the XIAO to start recording', W / 2, H / 2);
+    g.textAlign = 'left'; return;
+  }
   const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
   const x0 = xs[0], x1 = Math.max(xs[xs.length - 1], x0 + 1);
-  let y0 = Math.min(...ys), y1 = Math.max(...ys); const pad = (y1 - y0) * 0.05 || 0.5; y0 -= pad; y1 += pad;
+  let y0 = Math.min(...ys), y1 = Math.max(...ys); const pad = (y1 - y0) * 0.08 || 0.5; y0 -= pad; y1 += pad;
   const X = x => L + (x - x0) / (x1 - x0) * (W - L - R), Y = y => H - B - (y - y0) / (y1 - y0) * (H - B - T);
   const fy = wantT ? y => y.toFixed(2) + ' °C' : fmtR;
-  g.strokeStyle = '#e4e4e4'; g.lineWidth = 1; g.textAlign = 'right';
+  g.lineWidth = 1; g.strokeStyle = C.grid; g.textAlign = 'right';
   for (let k = 0; k <= 5; k++) {
-    const y = y0 + (y1 - y0) * k / 5;
-    g.beginPath(); g.moveTo(L, Y(y)); g.lineTo(W - R, Y(y)); g.stroke(); g.fillText(fy(y), L - 8, Y(y) + 7);
+    const y = y0 + (y1 - y0) * k / 5, py = Math.round(Y(y)) + 0.5;
+    g.beginPath(); g.moveTo(L, py); g.lineTo(W - R, py); g.stroke(); g.fillText(fy(y), L - 16, py + 7);
   }
   g.textAlign = 'center';
-  for (let k = 0; k <= 5; k++) { const x = x0 + (x1 - x0) * k / 5; g.fillText(x.toFixed(0) + ' s', X(x), H - 15); }
+  for (let k = 0; k <= 6; k++) {
+    const x = x0 + (x1 - x0) * k / 6, px = Math.round(X(x)) + 0.5;
+    g.beginPath(); g.moveTo(px, T); g.lineTo(px, H - B); g.stroke(); g.fillText(x.toFixed(0) + ' s', px, H - 16);
+  }
+  g.strokeStyle = C.axis; g.beginPath(); g.moveTo(L, H - B + 0.5); g.lineTo(W - R, H - B + 0.5); g.stroke();
   g.beginPath(); pts.forEach(([x, y]) => g.lineTo(X(x), Y(y)));
-  g.strokeStyle = '#c0392b'; g.lineWidth = 2.5; g.stroke(); g.textAlign = 'left';
+  g.strokeStyle = C.trace; g.lineWidth = 3; g.lineJoin = 'round'; g.stroke();
+  const [lx, ly] = pts[pts.length - 1];  // latest reading
+  g.fillStyle = C.trace; g.beginPath(); g.arc(X(lx), Y(ly), 6, 0, 7); g.fill();
+  g.textAlign = 'left';
 }
 
 let drawQueued = false;
@@ -152,15 +228,16 @@ function onLine(line) {
   const r = lastR = rFromAdc(adc, st.rdiv), t = tempOf(r, fitFor(st.model));
   data.push({ time: new Date(now).toISOString(), s: (now - t0) / 1000, model: st.model, rdiv: st.rdiv, adc, r });
   $('value').textContent = isFinite(t) ? t.toFixed(2) + ' °C' : fmtR(r);
-  $('detail').textContent = `R = ${fmtR(r)} · ADC ${adc.toFixed(1)}/${FULL} · ${(adc / FULL * 3.3).toFixed(3)} V`;
+  $('detail').textContent = `${fmtR(r)} · ADC ${adc.toFixed(1)} · ${(adc / FULL * 3.3).toFixed(3)} V`;
   const k = r / st.rdiv;
-  $('hint').textContent = !isFinite(r) ? 'Open circuit: sensor not connected?' : r === 0 ? 'Short circuit.'
-    : k > 3 || k < 1 / 3 ? `Divider is far from sensor R: use ≈ ${fmtR(r)} for best resolution.` : '';
+  $('hint').textContent = !isFinite(r) ? 'Open circuit. Is the sensor connected?' : r === 0 ? 'Short circuit'
+    : k > 3 || k < 1 / 3 ? `Divider is far from the sensor's resistance. Use about ${fmtR(r)} for best resolution.` : '';
+  $('dot').animate([{ opacity: 0.3 }, { opacity: 1 }], { duration: 160 }); // one blink per reading
   if (!drawQueued) { drawQueued = true; requestAnimationFrame(() => { drawQueued = false; draw(); }); }
 }
 
 let port = null, reader = null;
-const setConnected = on => { $('connect').disabled = on; $('disconnect').disabled = !on; };
+const setConnected = on => { $('connect').disabled = on; $('disconnect').disabled = !on; $('statusBox').classList.toggle('live', on); };
 $('connect').onclick = async () => {
   if (!('serial' in navigator)) return alert('Web Serial is not available. Use Chrome or Edge on a desktop.');
   try {
