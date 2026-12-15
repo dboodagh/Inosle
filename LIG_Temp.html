@@ -57,8 +57,11 @@
   .row{display:flex;gap:8px;align-items:end}
   .row label{flex:1}
   ul.pts{list-style:none;margin:12px 0 0;padding:0}
-  ul.pts li{display:flex;justify-content:space-between;height:32px;align-items:center;border-top:1px solid var(--line);font:400 13px var(--mono);font-variant-numeric:tabular-nums}
-  ul.pts li span:last-child{color:var(--text2)}
+  ul.pts li{display:flex;height:36px;align-items:center;border-top:1px solid var(--line);font:400 13px var(--mono);font-variant-numeric:tabular-nums}
+  ul.pts li span:first-child{margin-right:auto}
+  ul.pts li span:nth-child(2){color:var(--text2)}
+  ul.pts button{height:28px;padding:0 8px;margin-left:8px;font-size:12px}
+  .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
   .fit{margin-top:12px;color:var(--text2);font:400 12px/18px var(--mono)}
 
   .plot-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -101,13 +104,19 @@
     </section>
     <section class="card">
       <h2>Calibration</h2>
+      <label>Sensor name<input id="name" type="text" maxlength="60"></label>
       <div class="row">
         <label>Reference temperature (°C)<input id="tref" type="number" step="0.1"></label>
         <button id="add">Add point</button>
       </div>
       <ul class="pts" id="pts"></ul>
       <div class="fit" id="fit"></div>
-      <button id="clr" class="quiet" style="margin:8px 0 0 -12px">Clear points</button>
+      <div class="actions">
+        <button id="save">Save JSON</button>
+        <button id="import">Import JSON</button>
+        <button id="clr" class="quiet">Clear points</button>
+      </div>
+      <input id="file" type="file" accept=".json,application/json" aria-label="Calibration JSON file" hidden>
     </section>
   </div>
 
@@ -160,17 +169,19 @@ let data = [], t0 = null, lastR = NaN;  // data rows: {time, s, model, rdiv, adc
 
 $('model').innerHTML = MODELS.map(m => `<option${m === st.model ? ' selected' : ''}>${m}</option>`).join('');
 $('rdiv').value = st.rdiv;
+$('name').value = st.name ??= 'Sensor 1';
+$('name').onchange = e => { st.name = e.target.value.trim() || 'Sensor 1'; e.target.value = st.name; saveSettings(); };
 $('model').onchange = e => { st.model = e.target.value; saveSettings(); renderCal(); };
 $('rdiv').onchange = e => { const v = +e.target.value; if (v > 0) { st.rdiv = v; saveSettings(); } else e.target.value = st.rdiv; };
 $('plotWhat').onchange = draw;
 
 function renderCal() {
   const pts = cal(st.model), f = fitLine(pts);
-  $('pts').innerHTML = pts.map(([r, t]) => `<li><span>${t.toFixed(1)} °C</span><span>${fmtR(r)}</span></li>`).join('');
+  $('pts').innerHTML = pts.map(([r, t], i) => `<li><span>${t.toFixed(1)} °C</span><span>${fmtR(r)}</span><button class="quiet" data-i="${i}" aria-label="Delete point ${t.toFixed(1)} °C">Delete</button></li>`).join('');
   $('fit').textContent = !f ? `${st.model} is not calibrated. Add two or more points to read temperature.`
     : `T = ${f.a.toExponential(4)}·R + ${f.b.toFixed(2)}\nR at 25 °C ≈ ${fmtR((25 - f.b) / f.a)} · TCR ≈ ${(100 / (25 - f.b)).toFixed(4)} %/°C`;
   $('fit').style.whiteSpace = 'pre-line';
-  $('clr').hidden = !pts.length;
+  $('clr').hidden = $('save').hidden = !pts.length;
   $('plotWhat').value = f ? 't' : 'r';
   draw();
 }
@@ -182,6 +193,46 @@ $('add').onclick = () => {
   renderCal();
 };
 $('clr').onclick = () => { if (confirm(`Delete calibration for "${st.model}"?`)) { localStorage.removeItem('cal:' + st.model); renderCal(); } };
+$('pts').onclick = e => {
+  const i = e.target.dataset.i; if (i === undefined) return;
+  const pts = cal(st.model), [r, t] = pts[i];
+  if (!confirm(`Delete the point ${t.toFixed(1)} °C, ${fmtR(r)}?`)) return;
+  pts.splice(i, 1);
+  localStorage.setItem('cal:' + st.model, JSON.stringify(pts));
+  renderCal();
+};
+
+function download(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name; a.click();
+}
+const fileSafe = s => s.replace(/[^\p{L}\p{N}]+/gu, '_');
+$('save').onclick = () => download(`${fileSafe(st.name)}_calibration.json`, JSON.stringify({
+  name: st.name, model: st.model, divider_ohm: st.rdiv,
+  points: cal(st.model).map(([r, t]) => ({ temperature_C: t, resistance_ohm: r })),
+}, null, 2), 'application/json');
+
+function parseConfig(text) {
+  const c = JSON.parse(text), pos = v => Number.isFinite(v) && v > 0;
+  if (!c || typeof c.name !== 'string' || !MODELS.includes(c.model) || !pos(c.divider_ohm) || !Array.isArray(c.points) || !c.points.length
+    || !c.points.every(p => p && pos(p.resistance_ohm) && Number.isFinite(p.temperature_C))) throw new Error('not a sensor calibration file');
+  return { name: c.name.trim().slice(0, 60) || 'Sensor 1', model: c.model, rdiv: c.divider_ohm, pts: c.points.map(p => [p.resistance_ohm, p.temperature_C]) };
+}
+$('import').onclick = () => $('file').click();
+$('file').onchange = async e => {
+  const file = e.target.files[0]; if (!file) return;
+  let c;
+  try { c = parseConfig(await file.text()); }
+  catch (err) { return alert(`Could not import ${file.name}: ${err.message}`); }
+  finally { e.target.value = ''; } // lets the same file be picked again
+  if ((cal(c.model).length || data.some(d => d.model === c.model))
+    && !confirm(`Use "${c.name}" for ${c.model}? This replaces its current points, and data already recorded for this model will use the new calibration. Save the JSON and CSV first if you need them.`)) return;
+  localStorage.setItem('cal:' + c.model, JSON.stringify(c.pts));
+  Object.assign(st, { name: c.name, model: c.model, rdiv: c.rdiv }); saveSettings();
+  $('name').value = st.name; $('model').value = st.model; $('rdiv').value = st.rdiv;
+  renderCal();
+};
 
 const C = { grid: 'rgba(31,27,22,0.07)', axis: 'rgba(31,27,22,0.18)', label: '#7b7266', trace: '#c77700', font: '22px "IBM Plex Mono", ui-monospace, monospace' };
 function draw() {
@@ -266,10 +317,7 @@ $('csv').onclick = () => {
   const rows = data.map(d => [d.time, d.s.toFixed(3), d.model, d.rdiv, d.adc, isFinite(d.r) ? d.r.toFixed(2) : 'open',
     (t => isFinite(t) ? t.toFixed(3) : '')(tempOf(d.r, fits[d.model] ??= fitFor(d.model)))]);
   const csv = [['time', 'elapsed_s', 'model', 'divider_ohm', 'adc', 'resistance_ohm', 'temperature_C'], ...rows].map(r => r.join(',')).join('\n');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-  a.download = `lig_${st.model.replace(/\W+/g, '_')}_${new Date().toISOString().replace(/[:.]/g, '-')}.csv`;
-  a.click();
+  download(`lig_${st.model.replace(/\W+/g, '_')}_${new Date().toISOString().replace(/[:.]/g, '-')}.csv`, csv, 'text/csv');
 };
 $('reset').onclick = () => { if (!data.length || confirm('Clear all recorded data? Download the CSV first if you need it.')) { data = []; t0 = null; draw(); } };
 window.onbeforeunload = () => data.length ? true : undefined; // warn before losing unsaved data
